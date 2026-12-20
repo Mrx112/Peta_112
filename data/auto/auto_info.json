@@ -1,0 +1,11 @@
+{
+  "diperbarui": "2026-12-20 10:00",
+  "worker": "ollama",
+  "model": "contoh (data uji)",
+  "catatan": "Contoh tampilan. Ganti otomatis setelah worker server berjalan.",
+  "kejadian": [
+    { "id": "demo1", "kat": "banjir", "judul": "Genangan dilaporkan di sekitar Kaligawe", "ringkasan": "Contoh item hasil AI (data uji) untuk memperlihatkan tampilan dashboard.", "lokasi": "Jalan Kaligawe Raya", "presisi": "jalan", "x": 110.445558, "y": -6.958794, "tanggal": "2026-12-20", "ai": true, "sumber": [{ "url": "https://news.google.com/", "judul": "Contoh sumber berita" }] },
+    { "id": "demo2", "kat": "wisata", "judul": "Kunjungan wisata Kota Lama meningkat", "ringkasan": "Contoh item kategori wisata (data uji).", "lokasi": "Kota Lama", "presisi": "titik", "x": 110.428, "y": -6.968, "tanggal": "2026-12-19", "ai": true, "sumber": [{ "url": "https://news.google.com/", "judul": "Contoh sumber" }] },
+    { "id": "demo3", "kat": "cuaca", "judul": "Peringatan dini cuaca ekstrem pesisir", "ringkasan": "Contoh item kategori cuaca (data uji).", "lokasi": "Semarang Utara", "presisi": "kecamatan", "x": 110.41488, "y": -6.95699, "tanggal": "2026-12-18", "ai": true, "sumber": [{ "url": "https://news.google.com/", "judul": "Contoh sumber" }] }
+  ]
+}

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+server/*.db
+server/auto.db
+
+# Flutter / Android (di-scaffold di CI, tak perlu di-commit)
+android_app/.dart_tool/
+android_app/.flutter-plugins
+android_app/.flutter-plugins-dependencies
+android_app/build/
+android_app/android/
+android_app/ios/
+android_app/linux/
+android_app/macos/
+android_app/windows/
+android_app/web/
+android_app/.idea/
+android_app/pubspec.lock
+
+# OS / editor
+Thumbs.db
+.DS_Store
+*.log

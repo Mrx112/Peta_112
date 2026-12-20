@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Peta Jelajah Semarang 3D</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- ===== Layar muat ===== -->
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="loader-logo">🗺️</div>
+      <h1>Peta Jelajah Semarang 3D</h1>
+      <p id="loader-msg">Memuat 16 kecamatan, 177 kelurahan, RW &amp; RT…</p>
+      <div class="loader-bar"><span></span></div>
+    </div>
+  </div>
+
+  <!-- ===== Bar atas ===== -->
+  <header id="topbar">
+    <button class="icon-btn" id="btn-menu" title="Buka/tutup panel">☰</button>
+    <div class="brand">
+      <span class="brand-logo">🗺️</span>
+      <div><b>Peta Jelajah Semarang</b><small>3D · Kecamatan → Kelurahan → RW → RT</small></div>
+    </div>
+    <div class="search">
+      <input id="search" type="search" placeholder="Cari kecamatan, kelurahan, RT 3 RW 2 Tembalang, jalan, bangunan…" autocomplete="off">
+      <div id="search-results" class="dropdown hidden"></div>
+    </div>
+    <div class="top-actions">
+      <button class="pill" id="btn-tour" title="Tur animasi keliling kecamatan">▶ Tur</button>
+      <button class="pill" id="btn-extrude" title="Grafik 3D wilayah (tinggi = progres jelajah)">⬛ Grafik 3D</button>
+      <button class="pill" id="btn-terrain" title="Relief perbukitan 3D">⛰ Relief</button>
+      <button class="pill" id="btn-rotate" title="Putar kamera otomatis">⟳ Putar</button>
+      <button class="pill" id="btn-pitch" title="Ganti tampilan 2D / 3D">2D/3D</button>
+      <button class="pill" id="btn-me" title="Tampilkan posisi HP saya (GPS) — perlu HTTPS/localhost">📍 Posisi</button>
+      <button class="pill" id="btn-home" title="Kembali ke seluruh kota">⌂</button>
+    </div>
+  </header>
+
+  <!-- ===== Panel kiri ===== -->
+  <aside id="sidebar">
+    <nav class="tabs">
+      <button data-tab="wilayah" class="active" title="Wilayah">🧭<span>Wilayah</span></button>
+      <button data-tab="tempat" title="Bangunan & tempat">🏢<span>Bangunan</span></button>
+      <button data-tab="jalan" title="Jalan">🛣️<span>Jalan</span></button>
+      <button data-tab="jelajah" title="Progres jelajah">📊<span>Progres</span></button>
+      <button data-tab="aman" title="Keamanan, sosial & ekonomi">🛡️<span>Keamanan</span></button>
+      <button data-tab="alat" title="Gambar & tandai">✏️<span>Alat</span></button>
+      <button data-tab="setel" title="Pengaturan peta">⚙️<span>Setelan</span></button>
+    </nav>
+
+    <section class="pane active" id="pane-wilayah">
+      <h3>Mode warna peta</h3>
+      <div class="seg" id="colormode">
+        <button data-mode="wilayah">Per kecamatan</button>
+        <button data-mode="jelajah">Status jelajah</button>
+        <button data-mode="akrab">Keakraban warga</button>
+        <button data-mode="custom">Warna saya</button>
+      </div>
+      <div class="row gap">
+        <input id="tree-filter" type="search" placeholder="Saring nama kecamatan / kelurahan…">
+      </div>
+      <div class="summary-line" id="tree-summary"></div>
+      <div id="tree" class="tree"></div>
+    </section>
+
+    <section class="pane" id="pane-tempat">
+      <div class="row gap">
+        <input id="tempat-filter" type="search" placeholder="Cari nama bangunan / tempat…">
+      </div>
+      <div class="row gap">
+        <select id="tempat-kec"><option value="">Semua kecamatan</option></select>
+        <button class="btn primary sm" id="btn-add-building">＋ Bangunan saya</button>
+      </div>
+      <div id="kategori" class="chips"></div>
+      <div class="summary-line" id="tempat-summary"></div>
+      <div id="tempat-list" class="list"></div>
+    </section>
+
+    <section class="pane" id="pane-jalan">
+      <div class="row gap"><input id="jalan-filter" type="search" placeholder="Cari nama jalan / gang…"></div>
+      <div class="row gap">
+        <select id="jalan-kec"><option value="">Semua kecamatan</option></select>
+        <select id="jalan-tipe"><option value="">Semua jenis jalan</option></select>
+      </div>
+      <div class="summary-line" id="jalan-summary"></div>
+      <div id="jalan-list" class="list"></div>
+    </section>
+
+    <section class="pane" id="pane-jelajah">
+      <div id="stats"></div>
+    </section>
+
+    <section class="pane" id="pane-aman">
+      <label class="switch big"><input type="checkbox" id="safety-on"><span></span><b>Tampilkan lapisan keamanan di peta</b></label>
+      <div class="grid2">
+        <label class="switch"><input type="checkbox" id="safety-heat"><span></span>Peta panas kerawanan</label>
+        <label class="switch"><input type="checkbox" id="safety-police"><span></span>Kantor/pos polisi (OSM)</label>
+      </div>
+      <h3>Warnai wilayah berdasarkan</h3>
+      <div class="seg seg3" id="safetymode">
+        <button data-mode="keamanan">🛡️ Keamanan</button>
+        <button data-mode="ekonomi">💰 Ekonomi</button>
+        <button data-mode="sosial">🤝 Sosial</button>
+      </div>
+      <button class="btn block" id="btn-mode-berita" style="margin-top:6px">🗞️ Kerawanan dari berita</button>
+
+      <h3>💼 Peluang bisnis per wilayah</h3>
+      <div class="row gap"><input type="text" id="bisnis-search" placeholder="Ketik usaha apa pun… (mis. toko baju)"><button class="btn sm primary" id="bisnis-search-go">Analisa</button></div>
+      <div class="row gap" style="margin-top:6px"><select id="bisnis-type"></select></div>
+      <button class="btn block" id="btn-mode-bisnis" style="margin-top:6px">🗺️ Warnai peta: peluang usaha ini</button>
+      <div class="hint">Klik wilayah mana pun → tab <b>💼 Bisnis</b> untuk rekomendasi usaha, daya tahan, &amp; strategi promosi.</div>
+
+      <h3>🗞️ Kejadian dari berita media</h3>
+      <label class="switch"><input type="checkbox" id="berita-on"><span></span>Tampilkan bubble berita di peta</label>
+      <div class="row gap"><select id="berita-tahun"><option value="">Semua tahun</option><option>2026</option><option>2025</option><option>2024</option></select></div>
+      <div id="berita-kat" class="chips"></div>
+      <div id="berita-summary" class="summary-line"></div>
+      <div id="berita-list" class="list"></div>
+      <h3>Rekap resmi tingkat kota</h3>
+      <div id="berita-rekap" class="list"></div>
+      <h3>Cari berita terbaru (langsung)</h3>
+      <div id="berita-live" class="chips"></div>
+      <p class="hint">Tombol di atas membuka Google News dengan kata kunci Semarang, jadi selalu menampilkan berita paling baru dari semua media. Kejadian baru bisa Anda tandai sendiri dengan "📍 Tandai lokasi".</p>
+      <p class="hint">Penilaian keamanan, ekonomi &amp; sosial diisi per wilayah (kecamatan sampai RT) di panel detail → tab <b>Jelajah</b>, lalu diwariskan ke sub-wilayahnya.</p>
+      <h3>Penanda lokasi rawan / perlu dihindari</h3>
+      <button class="btn primary block" id="btn-add-report">📍 Tandai lokasi di peta</button>
+      <div id="laporan-kat" class="chips"></div>
+      <div id="laporan-summary" class="summary-line"></div>
+      <div id="laporan-list" class="list"></div>
+      <h3>Wilayah yang Anda nilai rawan</h3>
+      <div id="rawan-list" class="list"></div>
+      <div class="note-box">
+        <b>ℹ️ Tentang data di panel ini</b>
+        <p>Tidak ada sumber data terbuka yang <i>real-time</i> untuk lokasi kejahatan, narkoba, prostitusi, atau kelompok preman di Semarang. Karena itu peta ini <b>tidak diisi lokasi karangan</b>: menuduh suatu tempat atau orang tanpa dasar bisa salah dan merugikan warga yang tidak bersalah.</p>
+        <p>Yang ada di sini: (1) kantor/pos polisi dari OpenStreetMap, (2) penilaian &amp; penanda yang <b>Anda isi sendiri</b> dari pengamatan, laporan warga, atau berita. Isi kolom sumbernya agar jelas dasarnya. Data langsung diperbarui di peta begitu Anda menyimpan. Statistik kriminalitas resmi bisa dicek di Polrestabes Semarang dan BPS Kota Semarang (<i>Kota Semarang Dalam Angka</i>).</p>
+        <p>Dalam keadaan darurat hubungi <b>110</b> (Polisi) atau <b>112</b>.</p>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-alat">
+      <h3>Gambar area bebas</h3>
+      <p class="muted">Buat area sendiri (mis. "Rute ronda", "Zona kampanye", "Area sudah disurvei") dan beri warna bebas.</p>
+      <div class="row gap">
+        <button class="btn primary" id="btn-draw">✏️ Mulai gambar area</button>
+        <button class="btn" id="btn-draw-undo" disabled>↶ Hapus titik</button>
+        <button class="btn" id="btn-draw-done" disabled>✔ Selesai</button>
+      </div>
+      <p class="hint">Klik peta untuk menambah titik. Klik titik pertama / klik dua kali / tombol Selesai untuk menutup. <kbd>Esc</kbd> untuk batal.</p>
+      <div id="drawing-list" class="list"></div>
+      <h3>Bangunan buatan saya</h3>
+      <p class="muted">Tambah bangunan yang belum ada di peta (rumah ketua RT, posko, warung langganan…), atau klik bangunan 3D di peta lalu beri nama &amp; warna.</p>
+      <button class="btn primary" id="btn-add-building2">🏠 Tambah bangunan di peta</button>
+      <div id="building-list" class="list"></div>
+      <h3>Data &amp; cadangan</h3>
+      <div class="row gap wrap">
+        <button class="btn" id="btn-export">⬇ Ekspor JSON</button>
+        <label class="btn">⬆ Impor JSON<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+        <button class="btn" id="btn-csv">⬇ Ekspor CSV</button>
+        <button class="btn danger" id="btn-reset">🗑 Hapus semua data saya</button>
+      </div>
+      <p class="hint">Data jelajah tersimpan otomatis di browser ini (localStorage). Ekspor JSON untuk cadangan / pindah perangkat.</p>
+    </section>
+
+    <section class="pane" id="pane-setel">
+      <h3>📍 Posisi saya (HP)</h3>
+      <button class="btn block primary" id="set-me-toggle">📍 Aktifkan posisi saya</button>
+      <p class="hint">Menampilkan posisi HP Anda di peta (GPS) — sama dengan tombol 📍 Posisi di bar atas. Opsi ikuti/jejak/arah ada di tab <b>Keamanan</b>. Perlu HTTPS/localhost &amp; izin lokasi; lokasi hanya diproses di perangkat Anda, tidak dikirim ke mana pun.</p>
+      <h3>Performa</h3>
+      <label class="switch big"><input type="checkbox" id="set-lite"><span></span><b>⚡ Mode ringan</b></label>
+      <p class="hint">Disarankan untuk laptop/HP biasa: resolusi 1×, tanpa antialias &amp; animasi terus-menerus, bangunan 3D baru muncul saat zoom dekat. Matikan hanya jika perangkat kuat. Peta dasar <b>Positron</b> adalah yang paling ringan.</p>
+      <h3>Peta dasar</h3>
+      <div id="style-list" class="radio-list"></div>
+      <h3>Tampilan 3D</h3>
+      <label class="switch"><input type="checkbox" id="set-buildings"><span></span>Bangunan 3D (OpenStreetMap)</label>
+      <label class="switch"><input type="checkbox" id="set-terrain"><span></span>Relief perbukitan (terrain)</label>
+      <label class="switch"><input type="checkbox" id="set-extrude"><span></span>Grafik 3D wilayah</label>
+      <div class="row gap">
+        <span class="muted">Tinggi grafik 3D berdasarkan</span>
+        <select id="set-extrude-by">
+          <option value="jelajah">Status jelajah</option>
+          <option value="akrab">Keakraban warga</option>
+          <option value="tempat">Jumlah bangunan/tempat</option>
+          <option value="luas">Luas wilayah</option>
+          <option value="seragam">Seragam</option>
+        </select>
+      </div>
+      <label class="switch"><input type="checkbox" id="set-rotate"><span></span>Putar kamera otomatis</label>
+      <h3>Transparansi warna wilayah</h3>
+      <input type="range" id="set-opacity" min="0.05" max="0.9" step="0.05">
+      <h3>Label</h3>
+      <div class="grid2">
+        <label class="switch"><input type="checkbox" data-label="kec"><span></span>Kecamatan</label>
+        <label class="switch"><input type="checkbox" data-label="kel"><span></span>Kelurahan</label>
+        <label class="switch"><input type="checkbox" data-label="rw"><span></span>RW</label>
+        <label class="switch"><input type="checkbox" data-label="rt"><span></span>RT</label>
+        <label class="switch"><input type="checkbox" data-label="jalan"><span></span>Nama jalan</label>
+        <label class="switch"><input type="checkbox" data-label="tempat"><span></span>Nama bangunan</label>
+      </div>
+      <h3>Garis batas</h3>
+      <div class="grid2">
+        <label class="switch"><input type="checkbox" data-line="kec"><span></span>Kecamatan</label>
+        <label class="switch"><input type="checkbox" data-line="kel"><span></span>Kelurahan</label>
+        <label class="switch"><input type="checkbox" data-line="rw"><span></span>RW</label>
+        <label class="switch"><input type="checkbox" data-line="rt"><span></span>RT</label>
+      </div>
+      <h3>Tentang data</h3>
+      <p class="muted small">Batas kecamatan &amp; kelurahan, nama jalan, bangunan 3D, dan daftar tempat berasal dari OpenStreetMap (© kontributor OSM, ODbL). <b>Batas RW &amp; RT adalah pembagian perkiraan</b> karena tidak tersedia sebagai data terbuka — gunakan sebagai kerangka kerja, beri nama/warna sesuai kondisi lapangan. Relief: Mapterhorn. Citra satelit: Esri.</p>
+    </section>
+  </aside>
+
+  <!-- ===== Panel detail kanan ===== -->
+  <aside id="detail" class="hidden">
+    <button class="icon-btn close" id="detail-close" title="Tutup">✕</button>
+    <div id="detail-body"></div>
+  </aside>
+
+  <!-- ===== Legenda & status ===== -->
+  <div id="legend"></div>
+  <div id="statusbar"><span id="sb-coord">—</span><span id="sb-zoom"></span><span id="sb-level"></span><span id="sb-mode"></span></div>
+  <div id="tooltip" class="hidden"></div>
+  <div id="tourcard" class="hidden"></div>
+  <div id="modebar" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="modal" class="hidden"><div class="modal-card" id="modal-card"></div></div>
+
+  <script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+  <script src="data/wilayah.js"></script>
+  <script src="data/rtrw.js"></script>
+  <script src="data/tempat.js"></script>
+  <script src="data/jalan.js"></script>
+  <script src="data/berita.js"></script>
+  <script src="data/cctv.js"></script>
+  <script src="data/profil.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/bisnis.js"></script>
+  <script src="js/mapview.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/lokasi.js"></script>
+  <script src="js/auto.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
